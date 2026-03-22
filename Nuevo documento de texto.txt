@@ -1,0 +1,452 @@
+﻿👉 convertir tus carpetas en proyectos reales (nivel empresa) si quiero que esto sea para diferente empresas clinicas consultorio me entiendes
+
+Sí — te entiendo perfecto 👌
+👉 quieres un sistema tipo SaaS: una sola app para muchas clínicas/consultorios.
+
+Entonces ahora sí vamos a dar el salto a arquitectura PRO real 🔥
+
+🧠 Objetivo
+
+Pasar de:
+
+❌ 1 solo proyecto con carpetas
+
+a:
+
+✅ múltiples proyectos(arquitectura limpia real)
+🏗️ Arquitectura que necesitas
+ConsultorioManag.sln
+│
+├── Consultorio.API            👈 Controllers
+├── Consultorio.Application    👈 CQRS
+├── Consultorio.Domain         👈 Reglas de negocio
+├── Consultorio.Infrastructure 👈 DB, servicios
+🚀 PASO 1: crear proyectos
+
+Ubícate en:
+
+cd D:\2026\ConsultorioManag
+
+Ahora crea:
+
+dotnet new classlib - n Consultorio.Domain
+dotnet new classlib - n Consultorio.Application
+dotnet new classlib - n Consultorio.Infrastructure
+
+👉 Ya tienes tu API (ConsultorioAPI)
+
+➕ PASO 2: agregar a la solución
+dotnet sln add Consultorio.Domain/Consultorio.Domain.csproj
+dotnet sln add Consultorio.Application/Consultorio.Application.csproj
+dotnet sln add Consultorio.Infrastructure/Consultorio.Infrastructure.csproj
+🔗 PASO 3: conectar proyectos(CLAVE)
+
+Esto define tu arquitectura 👇
+
+dotnet add Consultorio.Application reference Consultorio.Domain
+dotnet add Consultorio.Infrastructure reference Consultorio.Domain
+dotnet add Consultorio.Infrastructure reference Consultorio.Application
+dotnet add ConsultorioAPI reference Consultorio.Application
+🧠 Resultado (IMPORTANTE)
+API → Application → Domain
+         ↓
+   Infrastructure
+
+✔ Domain no depende de nadie
+✔ Application usa Domain
+✔ Infrastructure implementa
+
+👉 Esto es Clean Architecture real
+
+🧱 PASO 4: mover carpetas
+
+Ahora organiza:
+
+📦 Domain
+Consultorio.Domain /
+└── Entities /
+    └── Paciente.cs
+
+👉 Aquí SOLO lógica de negocio
+
+📦 Application
+Consultorio.Application/
+└── Pacientes/
+    ├── Commands/
+    ├── Queries/
+    └── Handlers/
+
+👉 Aquí va CQRS
+
+📦 Infrastructure
+Consultorio.Infrastructure/
+├── Persistence/
+│   └── AppDbContext.cs
+└── Services/
+
+👉 DB, EF, JWT, etc.
+
+📦 API
+Consultorio.API/
+└── Controllers/
+🧠 ¿Por qué esto es clave para multi-clínica?
+
+Porque ahora puedes:
+
+✔ Separar lógica por capas
+✔ Escalar fácilmente
+✔ Agregar:
+
+suscripciones por clínica
+
+límites por tenant
+
+facturación
+
+🔥 Aquí viene lo importante para TU caso
+
+Para múltiples clínicas necesitas:
+
+1.Tenant en Domain
+public class Tenant
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; }
+}
+2.Todas las entidades con TenantId
+public class Paciente
+{
+    public int Id { get; set; }
+    public string Nombre { get; set; }
+
+    public int TenantId { get; set; } // 🔥 clave
+}
+3.Middleware en API
+
+👉 para saber qué clínica está usando el sistema
+
+🟢 Conclusión
+
+👉 Lo que estás haciendo ahora:
+
+✔ ya no es proyecto simple
+✔ estás entrando a nivel empresa/SaaS real
+
+🚀 Siguiente paso lógico
+
+Si seguimos, puedo ayudarte a:
+
+👉 armar esto COMPLETO funcionando:
+
+multi - tenant real
+
+login con JWT por clínica
+
+creación de pacientes filtrado por tenant
+
+Solo dime:
+
+👉 “quiero multi-tenant completo” 😎
+
+
+-------------------
+
+✅ LO CORRECTO
+
+👉 UN solo módulo Auth + UN solo Usuario
+
+Y controlas todo con:
+
+ROLES + TENANT
+🧱 Modelo correcto (Domain)
+📄 Usuario
+public class Usuario
+{
+    public int Id { get; set; }
+    public string Email { get; set; }
+    public string PasswordHash { get; set; }
+
+    public string Rol { get; set; } // 🔥 clave
+    public int TenantId { get; set; } // 🔥 multi-clínica
+}
+🧠 Roles que puedes manejar
+SUPER_ADMIN   👑 (tú)
+ADMIN         🏥 (dueño clínica)
+DOCTOR        👨‍⚕️
+SECRETARIA    🧾
+🏢 Multi-clínica (Tenant)
+
+👉 Cada usuario pertenece a una clínica:
+
+Usuario → TenantId
+🔥 Ejemplo real
+Usuario	Rol	Tenant
+Tú	SUPER_ADMIN	null
+Clínica A Admin	ADMIN	1
+Doctor A	DOCTOR	1
+Secretaria A	SECRETARIA	1
+Clínica B Admin	ADMIN	2
+👑 SUPER ADMIN (lo que tú quieres)
+
+👉 Tú controlas TODO:
+
+✔ Crear clínicas (tenants)
+✔ Crear admins
+✔ Ver todo el sistema
+
+🔒 Flujo completo
+Login → JWT → incluye Rol + TenantId
+
+Ejemplo token:
+
+{
+  "userId": 1,
+  "rol": "ADMIN",
+  "tenantId": 2
+}
+🧠 ¿Cómo funciona en la práctica?
+🔐 Un doctor:
+
+✔ solo ve pacientes de su clínica
+✔ no ve otras clínicas
+
+👑 Tú (super admin):
+
+✔ ves TODO
+✔ gestionas empresas
+
+🚀 Estructura de tu módulo Auth
+Auth/
+├── Commands/
+│   ├── LoginCommand
+│   └── RegisterUserCommand
+├── Handlers/
+├── DTOs/
+└── Controllers/
+🟢 Conclusión
+
+👉 Sí, con ese módulo puedes:
+
+✔ manejar doctores
+✔ manejar pacientes (usuarios o no)
+✔ manejar secretarias
+✔ manejar admins
+✔ manejar múltiples clínicas
+✔ tener super admin
+
+🔥 Diseño PRO
+
+👉 1 Usuario
+👉 1 Tabla
+👉 Roles + Tenant
+
+👉 Eso es arquitectura real de empresa
+
+🚀 Siguiente paso (te recomiendo)
+
+👉 Implementar:
+
+🔐 Login + JWT + Roles
+
+Dime:
+
+👉 “crear auth con roles y jwt”
+
+y te armo TODO funcionando paso a paso 😎
+
+si esta correcto lo que dices quiero eso 
+
+🔥 Perfecto — ahora sí vamos a construir Auth real con Roles + JWT + Multi-tenant paso a paso.
+
+Esto ya es nivel SaaS profesional 😎
+
+🧠 LO QUE VAMOS A LOGRAR
+
+👉 Desde Swagger podrás:
+
+Login
+Obtener JWT
+Saber rol + clínica
+Proteger endpoints
+🧱 PASO 1: Modelo Usuario (Domain)
+
+📄 Consultorio.Domain/Entities/Usuario.cs
+
+public class Usuario
+{
+    public int Id { get; set; }
+    public string Email { get; set; }
+    public string PasswordHash { get; set; }
+
+    public string Rol { get; set; } // SUPER_ADMIN, ADMIN, DOCTOR...
+    public int? TenantId { get; set; } // null = super admin
+}
+🚀 PASO 2: DTOs (Application)
+
+📄 Auth/DTOs/LoginRequestDto.cs
+
+public class LoginRequestDto
+{
+    public string Email { get; set; }
+    public string Password { get; set; }
+}
+
+📄 Auth/DTOs/LoginResponseDto.cs
+
+public class LoginResponseDto
+{
+    public string Token { get; set; }
+}
+🚀 PASO 3: Command
+
+📄 Auth/Commands/LoginCommand.cs
+
+using MediatR;
+
+public class LoginCommand : IRequest<LoginResponseDto>
+{
+    public string Email { get; set; }
+    public string Password { get; set; }
+}
+🚀 PASO 4: JWT Service (Infrastructure)
+
+📄 Infrastructure/Services/JwtService.cs
+
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Microsoft.IdentityModel.Tokens;
+
+public class JwtService
+{
+    private readonly string _key = "super_secret_key_123"; // luego va en config
+
+    public string GenerateToken(Usuario user)
+    {
+        var claims = new[]
+        {
+            new Claim("userId", user.Id.ToString()),
+            new Claim("rol", user.Rol),
+            new Claim("tenantId", user.TenantId?.ToString() ?? "")
+        };
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_key));
+        var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        var token = new JwtSecurityToken(
+            claims: claims,
+            expires: DateTime.Now.AddHours(2),
+            signingCredentials: creds
+        );
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
+    }
+}
+🚀 PASO 5: Handler
+
+📄 Auth/Handlers/LoginHandler.cs
+
+using MediatR;
+
+public class LoginHandler : IRequestHandler<LoginCommand, LoginResponseDto>
+{
+    private readonly JwtService _jwtService;
+
+    public LoginHandler(JwtService jwtService)
+    {
+        _jwtService = jwtService;
+    }
+
+    public Task<LoginResponseDto> Handle(LoginCommand request, CancellationToken cancellationToken)
+    {
+        // 🔥 SIMULACIÓN (luego DB)
+        if (request.Email != "admin@test.com" || request.Password != "1234")
+        {
+            throw new Exception("Credenciales inválidas");
+        }
+
+        var user = new Usuario
+        {
+            Id = 1,
+            Email = request.Email,
+            Rol = "SUPER_ADMIN",
+            TenantId = null
+        };
+
+        var token = _jwtService.GenerateToken(user);
+
+        return Task.FromResult(new LoginResponseDto
+        {
+            Token = token
+        });
+    }
+}
+🚀 PASO 6: Controller
+
+📄 ConsultorioAPI/Controllers/AuthController.cs
+
+using Microsoft.AspNetCore.Mvc;
+using MediatR;
+
+[ApiController]
+[Route("api/[controller]")]
+public class AuthController : ControllerBase
+{
+    private readonly IMediator _mediator;
+
+    public AuthController(IMediator mediator)
+    {
+        _mediator = mediator;
+    }
+
+    [HttpPost("login")]
+    public async Task<IActionResult> Login(LoginCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(result);
+    }
+}
+🚀 PASO 7: Registrar servicios
+
+📄 Program.cs
+
+Agrega:
+
+builder.Services.AddMediatR(typeof(LoginHandler).Assembly);
+builder.Services.AddSingleton<JwtService>();
+🚀 PASO 8: Ejecutar
+dotnet run --project ConsultorioAPI
+🌐 PROBAR EN SWAGGER
+
+👉 POST /api/auth/login
+
+{
+  "email": "admin@test.com",
+  "password": "1234"
+}
+🔥 RESULTADO
+{
+  "token": "eyJhbGciOiJIUzI1NiIs..."
+}
+🧠 YA TIENES
+
+✔ Login funcionando
+✔ JWT generado
+✔ Roles incluidos
+✔ Multi-tenant base
+
+🚀 SIGUIENTE NIVEL
+
+Ahora podemos:
+
+👉 proteger endpoints ([Authorize])
+👉 leer el token en middleware
+👉 conectar con base de datos
+
+👉 Dime
+
+👉 “proteger endpoints con jwt”
+o
+👉 “guardar usuarios en base de datos”
+
+y seguimos construyendo tu sistema real 😎
